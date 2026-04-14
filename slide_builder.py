@@ -12,11 +12,19 @@ Asset paths
 
 from pathlib import Path
 
+from lxml import etree
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
-from pptx.oxml import OxmlElement
 from pptx.util import Inches, Pt
+
+# DrawingML namespace used when building border XML elements
+_A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
+
+
+def _a(tag: str) -> str:
+    """Return a fully-qualified DrawingML tag name, e.g. '{...}lnL'."""
+    return f"{{{_A_NS}}}{tag}"
 
 # ---------------------------------------------------------------------------
 # Asset paths
@@ -201,20 +209,20 @@ def _set_cell_border(cell, color: RGBColor = BLUE) -> None:
     tcPr = tc.get_or_add_tcPr()
 
     for side in ("lnL", "lnR", "lnT", "lnB"):
-        ln = OxmlElement(f"a:{side}")
+        # Remove any pre-existing border element for this side
+        for existing in tcPr.findall(_a(side)):
+            tcPr.remove(existing)
+
+        ln = etree.SubElement(tcPr, _a(side))
         ln.set("w", "12700")   # 1 pt in EMU
         ln.set("cap", "flat")
         ln.set("cmpd", "sng")
         ln.set("algn", "ctr")
-        solid_fill = OxmlElement("a:solidFill")
-        srgb = OxmlElement("a:srgbClr")
+        solid_fill = etree.SubElement(ln, _a("solidFill"))
+        srgb = etree.SubElement(solid_fill, _a("srgbClr"))
         srgb.set("val", hex_color)
-        solid_fill.append(srgb)
-        ln.append(solid_fill)
-        prstDash = OxmlElement("a:prstDash")
+        prstDash = etree.SubElement(ln, _a("prstDash"))
         prstDash.set("val", "solid")
-        ln.append(prstDash)
-        tcPr.append(ln)
 
 
 def _build_table(
