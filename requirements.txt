@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+python-pptx
+anthropic
+python-dotenv
+aiofiles
